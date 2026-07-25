@@ -1,0 +1,143 @@
+const $ = (selector) => document.querySelector(selector);
+const states = ["#emptyState", "#loadingState", "#errorState", "#results"];
+const fmt = (value, digits = 1) => Number(value).toLocaleString("ja-JP", {
+  minimumFractionDigits: digits,
+  maximumFractionDigits: digits,
+});
+const escapeHtml = (value) => String(value)
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+function showState(selector) {
+  states.forEach((item) => $(item).classList.toggle("hidden", item !== selector));
+}
+
+function errorDetail(body, fallback) {
+  if (typeof body?.detail === "string") return body.detail;
+  if (Array.isArray(body?.detail)) return body.detail.map((item) => item.msg).join(" / ");
+  return fallback;
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, options);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(errorDetail(body, `HTTP ${response.status}`));
+  return body;
+}
+
+function pillClass(stance) {
+  return stance === "強気" ? "強気" : stance === "弱気" ? "弱気" : "";
+}
+
+function listHtml(items, emptyText) {
+  if (!items?.length) return `<li>${escapeHtml(emptyText)}</li>`;
+  return items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+}
+
+function render(run) {
+  const { market, decision, debate } = run;
+  $("#companyCode").textContent = `${market.symbol}.T · ${run.engine}`;
+  $("#companyName").textContent = market.name;
+  $("#dataSource").textContent = `${market.source} / ${new Date(market.as_of).toLocaleString("ja-JP")} 時点`;
+  $("#price").textContent = `${fmt(market.price, 0)}円`;
+  $("#dailyChange").textContent = `${market.change_1d_pct >= 0 ? "+" : ""}${fmt(market.change_1d_pct, 2)}%`;
+  $("#dailyChange").className = market.change_1d_pct >= 0 ? "positive" : "negative";
+  $("#action").textContent = decision.action;
+  $("#summary").textContent = decision.summary;
+  $("#confidence").textContent = `${Math.round(decision.confidence * 100)}%`;
+  $("#momentum").textContent = `${market.momentum_20d_pct >= 0 ? "+" : ""}${fmt(market.momentum_20d_pct, 2)}%`;
+  $("#rsi").textContent = fmt(market.rsi_14, 1);
+  $("#volatility").textContent = `${fmt(market.volatility_20d_pct, 1)}%`;
+  $("#allocation").textContent = `${fmt(decision.max_allocation_pct, 1)}%`;
+
+  $("#analystGrid").innerHTML = run.analysts.map((item) => `
+    <article class="agent-card">
+      <header><h4>${escapeHtml(item.label)}</h4><span class="stance ${pillClass(item.stance)}">${escapeHtml(item.stance)}</span></header>
+      <p>${escapeHtml(item.thesis)}</p>
+      <small><span class="evidence-status">${escapeHtml(item.evidence_status)}</span> · 確信度 ${Math.round(item.confidence * 100)}%</small>
+      ${item.evidence.length ? `<p>根拠：${escapeHtml(item.evidence.slice(0, 2).join(" / "))}</p>` : ""}
+      ${item.risks.length ? `<p>注意：${escapeHtml(item.risks.slice(0, 2).join(" / "))}</p>` : ""}
+    </article>`).join("");
+
+  $("#bullCase").textContent = debate.bull_case;
+  $("#bearCase").textContent = debate.bear_case;
+  $("#unresolved").textContent = debate.unresolved.length
+    ? `未解決：${debate.unresolved.join(" / ")}` : "主要な未解決事項はありません。";
+
+  $("#riskGrid").innerHTML = run.risks.map((risk) => `
+    <article class="risk-card">
+      <header><h4>${risk.profile}</h4><span class="${risk.approved ? "approved" : "rejected"}">${risk.approved ? "承認" : "見送り"}</span></header>
+      <strong>${fmt(risk.max_allocation_pct, 1)}%</strong>
+      <small>最大配分</small>
+      <p>${escapeHtml(risk.rationale)}</p>
+    </article>`).join("");
+
+  $("#conditions").innerHTML = listHtml(decision.conditions, "追加条件なし");
+  $("#missingEvidence").innerHTML = listHtml(decision.missing_evidence, "不足資料なし");
+  showState("#results");
+  window.scrollTo({ top: $(".workspace").offsetTop - 12, behavior: "smooth" });
+}
+
+async function loadHistory() {
+  try {
+    const items = await api("/api/analyses");
+    if (!items.length) return;
+    $("#history").innerHTML = items.map((item) => `
+      <article class="history-item" data-id="${escapeHtml(item.id)}">
+        <header><span>${escapeHtml(item.symbol)}.T</span><span>${new Date(item.created_at).toLocaleDateString("ja-JP")}</span></header>
+        <strong>${escapeHtml(item.name)} · ${escapeHtml(item.action)}</strong>
+        <small>${fmt(item.reference_price, 0)}円 / 確信度 ${Math.round(item.confidence * 100)}%</small>
+      </article>`).join("");
+    document.querySelectorAll(".history-item").forEach((node) => {
+      node.addEventListener("click", async () => {
+        try { render(await api(`/api/analyses/${node.dataset.id}`)); }
+        catch (error) {
+          $("#errorMessage").textContent = error.message;
+          showState("#errorState");
+        }
+      });
+    });
+  } catch (error) {
+    $("#history").innerHTML = `<p class="negative">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+$("#analysisForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("#submitButton");
+  button.disabled = true;
+  showState("#loadingState");
+  $("#loadingText").textContent = "市場データを取得し、各担当が独立評価しています…";
+  const payload = {
+    symbol: $("#symbol").value.trim(),
+    risk_profile: $("#riskProfile").value,
+    investment_horizon: $("#horizon").value,
+    fundamentals_context: $("#fundamentals").value.trim(),
+    news_context: $("#news").value.trim(),
+  };
+  try {
+    const run = await api("/api/analyses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    render(run);
+    await loadHistory();
+  } catch (error) {
+    $("#errorMessage").textContent = error.message;
+    showState("#errorState");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+(async () => {
+  try {
+    const health = await api("/api/health");
+    $("#engineBadge").textContent = health.analysis_engine === "rules" ? "ルールMVP" : "AI接続";
+  } catch {
+    $("#engineBadge").textContent = "API停止";
+  }
+  await loadHistory();
+})();
+

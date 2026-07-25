@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TradingAgents-JP | 日本株AI投資委員会</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">TA</span>
+      <span><strong>TradingAgents-JP</strong><small>日本株AI投資委員会</small></span>
+    </a>
+    <div class="safety"><span></span> 分析専用・注文執行なし</div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">AUDITABLE MULTI-AGENT RESEARCH</p>
+        <h1>ひとつの結論より、<br><em>検証できる議論</em>を。</h1>
+        <p class="hero-copy">日本株を4人の分析担当、強気・弱気の討論、3つのリスク視点で評価します。足りない証拠も隠しません。</p>
+      </div>
+      <div class="hero-flow" aria-label="分析フロー">
+        <div><b>01</b><span>市場データ</span></div><i>→</i>
+        <div><b>02</b><span>4担当分析</span></div><i>→</i>
+        <div><b>03</b><span>強弱討論</span></div><i>→</i>
+        <div><b>04</b><span>リスク審査</span></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="control-card">
+        <div class="section-heading">
+          <span class="step">分析条件</span>
+          <span id="engineBadge" class="badge">確認中</span>
+        </div>
+        <form id="analysisForm">
+          <label>東証コード
+            <div class="symbol-input">
+              <input id="symbol" name="symbol" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="7203" required>
+              <span>.T</span>
+            </div>
+          </label>
+          <div class="two-columns">
+            <label>リスク許容度
+              <select id="riskProfile">
+                <option>保守</option>
+                <option selected>中立</option>
+                <option>積極</option>
+              </select>
+            </label>
+            <label>投資期間
+              <select id="horizon">
+                <option>短期</option>
+                <option selected>中期</option>
+                <option>長期</option>
+              </select>
+            </label>
+          </div>
+          <label>決算・企業価値の資料 <span class="optional">任意</span>
+            <textarea id="fundamentals" rows="4" placeholder="決算短信やIR資料から確認した事実を入力"></textarea>
+          </label>
+          <label>ニュース・適時開示の資料 <span class="optional">任意</span>
+            <textarea id="news" rows="4" placeholder="発表日と出典が分かる材料を入力"></textarea>
+          </label>
+          <button id="submitButton" class="primary" type="submit">
+            <span>投資委員会を開始</span><b>→</b>
+          </button>
+        </form>
+        <p class="fine-print">これは投資助言ではありません。注文は作成・送信されず、最終判断には人間の確認が必要です。</p>
+      </aside>
+
+      <section class="result-panel">
+        <div id="emptyState" class="empty-state">
+          <div class="orbit">
+            <span></span><span></span><span></span><span></span>
+            <b>JP</b>
+          </div>
+          <h2>分析を始める準備ができています</h2>
+          <p>銘柄コードを入力すると、実際の価格系列を取得して委員会を招集します。</p>
+        </div>
+
+        <div id="loadingState" class="loading-state hidden">
+          <div class="loader"></div>
+          <h2>投資委員会を招集中</h2>
+          <p id="loadingText">市場データを確認しています…</p>
+        </div>
+
+        <div id="errorState" class="error-state hidden">
+          <strong>分析を完了できませんでした</strong>
+          <p id="errorMessage"></p>
+        </div>
+
+        <article id="results" class="results hidden">
+          <div class="result-head">
+            <div>
+              <p id="companyCode" class="eyebrow"></p>
+              <h2 id="companyName"></h2>
+              <p id="dataSource" class="muted"></p>
+            </div>
+            <div class="price-block">
+              <strong id="price"></strong>
+              <span id="dailyChange"></span>
+            </div>
+          </div>
+
+          <section id="decisionCard" class="decision-card">
+            <div>
+              <span>投資委員会の結論</span>
+              <strong id="action"></strong>
+              <p id="summary"></p>
+            </div>
+            <div class="confidence-ring">
+              <span>確信度</span><b id="confidence"></b>
+            </div>
+          </section>
+
+          <div class="metrics">
+            <div><span>20日騰落率</span><b id="momentum"></b></div>
+            <div><span>RSI 14</span><b id="rsi"></b></div>
+            <div><span>年率ボラ</span><b id="volatility"></b></div>
+            <div><span>最大配分</span><b id="allocation"></b></div>
+          </div>
+
+          <section class="result-section">
+            <div class="section-title"><span>01</span><h3>専門担当の評価</h3></div>
+            <div id="analystGrid" class="agent-grid"></div>
+          </section>
+
+          <section class="result-section">
+            <div class="section-title"><span>02</span><h3>強気・弱気ディベート</h3></div>
+            <div class="debate-grid">
+              <div class="bull"><span>強気側</span><p id="bullCase"></p></div>
+              <div class="bear"><span>弱気側</span><p id="bearCase"></p></div>
+            </div>
+            <div id="unresolved" class="unresolved"></div>
+          </section>
+
+          <section class="result-section">
+            <div class="section-title"><span>03</span><h3>リスク委員会</h3></div>
+            <div id="riskGrid" class="risk-grid"></div>
+          </section>
+
+          <section class="result-section">
+            <div class="section-title"><span>04</span><h3>判断条件と不足資料</h3></div>
+            <div class="evidence-grid">
+              <div><h4>実行前の条件</h4><ul id="conditions"></ul></div>
+              <div><h4>不足している証拠</h4><ul id="missingEvidence"></ul></div>
+            </div>
+          </section>
+        </article>
+      </section>
+    </section>
+
+    <section class="history-section">
+      <div class="section-title"><span>履歴</span><h3>保存された分析</h3></div>
+      <div id="history" class="history-list"><p class="muted">分析履歴はまだありません。</p></div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
+
