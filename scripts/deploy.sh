@@ -12,7 +12,8 @@ files=(
   "src/tradingagents_jp/static/style.css:assets/style.css"
   "src/tradingagents_jp/static/app.js:assets/app.js"
   "src/tradingagents_jp/static/kurage-avatar.webp:assets/kurage-avatar.webp"
-  "src/tradingagents_jp/static/kcbrain-icon.png:assets/kcbrain-icon.png"
+  "src/tradingagents_jp/static/ksbrain-icon.png:assets/ksbrain-icon.png"
+  "src/tradingagents_jp/static/tradingagents-jp-ogp.png:assets/tradingagents-jp-ogp.png"
   "public/api.php:api.php"
   "public/.htaccess:.htaccess"
   "public/robots.txt:robots.txt"
@@ -32,4 +33,3 @@ for item in "${files[@]}"; do
 done
 
 echo "https://tajp.exbridge.jp/"
-

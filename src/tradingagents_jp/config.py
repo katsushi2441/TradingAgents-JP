@@ -20,9 +20,9 @@ class Settings:
 
 def load_settings() -> Settings:
     provider = os.getenv("TRADINGAGENTS_JP_LLM_PROVIDER", "rules").strip().lower()
-    if provider not in {"rules", "openai-compatible"}:
+    if provider not in {"rules", "openai-compatible", "ksbrain"}:
         raise ValueError(
-            "TRADINGAGENTS_JP_LLM_PROVIDER must be rules or openai-compatible"
+            "TRADINGAGENTS_JP_LLM_PROVIDER must be rules, openai-compatible, or ksbrain"
         )
     return Settings(
         host=os.getenv("TRADINGAGENTS_JP_HOST", "127.0.0.1"),
@@ -37,11 +37,11 @@ def load_settings() -> Settings:
         llm_provider=provider,
         llm_base_url=os.getenv(
             "TRADINGAGENTS_JP_LLM_BASE_URL",
-            "http://127.0.0.1:18328/v1",
+            "http://127.0.0.1:18338/v1",
         ).rstrip("/"),
         llm_model=os.getenv(
             "TRADINGAGENTS_JP_LLM_MODEL",
-            "kcbrain-gemma4",
+            "ksbrain-gemma4",
         ),
         llm_api_key=os.getenv("TRADINGAGENTS_JP_LLM_API_KEY", ""),
         llm_timeout=float(os.getenv("TRADINGAGENTS_JP_LLM_TIMEOUT", "600")),

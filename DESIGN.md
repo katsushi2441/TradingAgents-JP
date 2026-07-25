@@ -34,5 +34,6 @@
 ## Brand Assets
 
 - Kurage AI VTuber: `src/tradingagents_jp/static/kurage-avatar.webp`
-- kcbrain: `src/tradingagents_jp/static/kcbrain-icon.png`
+- Kurage Stock Brain: `src/tradingagents_jp/static/ksbrain-icon.png`
+- OGP: `src/tradingagents_jp/static/tradingagents-jp-ogp.png`（1200×630）
 - 公開画面には`TradingAgents-JP produced by Kurageさん`を表示する。

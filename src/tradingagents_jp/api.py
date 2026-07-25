@@ -65,6 +65,7 @@ async def health() -> dict:
         "service": "TradingAgents-JP",
         "version": __version__,
         "analysis_engine": settings.llm_provider,
+        "analysis_model": settings.llm_model,
         "execution": "disabled",
         "human_approval_required": True,
     }

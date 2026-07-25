@@ -4,12 +4,66 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TradingAgents-JP | 日本株AI投資委員会</title>
-  <meta name="description" content="Kurageさんとkcbrainが、日本株を4人の専門担当、強気・弱気討論、3つのリスク視点で検証します。">
-  <meta property="og:title" content="TradingAgents-JP produced by Kurageさん">
-  <meta property="og:description" content="結論だけでなく、根拠・反論・不足資料まで見える日本株AI投資委員会。">
-  <meta property="og:image" content="https://tajp.exbridge.jp/assets/kurage-avatar.webp">
-  <link rel="icon" href="/assets/kcbrain-icon.png">
+  <meta name="description" content="KurageさんとKurage Stock Brain（ksbrain）が、日本株を4人の専門担当、強気・弱気討論、3つのリスク視点で検証。根拠IDと不足資料まで確認できる日本株AI投資委員会です。">
+  <meta name="author" content="Kurage">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <meta name="theme-color" content="#f5fbfc">
+  <link rel="canonical" href="https://tajp.exbridge.jp/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:site_name" content="TradingAgents-JP">
+  <meta property="og:title" content="TradingAgents-JP | Kurage Stock Brainで検証する日本株AI投資委員会">
+  <meta property="og:description" content="結論だけでなく、根拠ID・反論・不足資料まで見える。ksbrain接続の日本株マルチエージェント分析。">
+  <meta property="og:url" content="https://tajp.exbridge.jp/">
+  <meta property="og:image" content="https://tajp.exbridge.jp/assets/tradingagents-jp-ogp.png">
+  <meta property="og:image:secure_url" content="https://tajp.exbridge.jp/assets/tradingagents-jp-ogp.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TradingAgents-JPとKurage Stock Brain">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TradingAgents-JP | 日本株AI投資委員会">
+  <meta name="twitter:description" content="Kurage Stock Brainが根拠ID付きで日本株を検証します。">
+  <meta name="twitter:image" content="https://tajp.exbridge.jp/assets/tradingagents-jp-ogp.png">
+  <link rel="icon" type="image/png" href="/assets/ksbrain-icon.png">
+  <link rel="apple-touch-icon" href="/assets/ksbrain-icon.png">
   <link rel="stylesheet" href="/assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "TradingAgents-JP",
+    "alternateName": "日本株AI投資委員会",
+    "url": "https://tajp.exbridge.jp/",
+    "description": "Kurage Stock Brainを使い、根拠、反論、不足資料を追跡する日本株マルチエージェント分析アプリケーション。",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "ja",
+    "isAccessibleForFree": true,
+    "creator": {
+      "@type": "Organization",
+      "name": "Kurage"
+    },
+    "image": "https://tajp.exbridge.jp/assets/tradingagents-jp-ogp.png"
+  }
+  </script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-BP0650KDFR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-BP0650KDFR');
+  </script>
+  <script>
+  (function () {
+    var s = document.createElement('script');
+    s.src = 'https://aiknowledgecms.exbridge.jp/simpletrack.php'
+      + '?url=' + encodeURIComponent(location.href)
+      + '&ref=' + encodeURIComponent(document.referrer);
+    document.head.appendChild(s);
+  })();
+  </script>
 </head>
 <body>
   <div class="ambient ambient-a"></div>
@@ -42,12 +96,12 @@
           </div>
         </div>
         <div class="brain-chip">
-          <img src="/assets/kcbrain-icon.png" alt="kcbrain">
-          <div><span>AI REASONING ENGINE</span><strong>kcbrain × Gemma 4</strong></div>
+          <img src="/assets/ksbrain-icon.png" alt="Kurage Stock Brainのアイコン">
+          <div><span>EVIDENCE REASONING ENGINE</span><strong>Stock Brain × Gemma 4</strong></div>
         </div>
       </div>
     </section>
-    <div class="hero-flow" aria-label="分析フロー">
+    <div id="architecture" class="hero-flow" aria-label="分析フロー">
       <div><b>01</b><span>市場データ</span></div><i>→</i>
       <div><b>02</b><span>4担当分析</span></div><i>→</i>
       <div><b>03</b><span>強弱討論</span></div><i>→</i>
@@ -185,8 +239,8 @@
   </main>
   <footer class="site-footer">
     <strong>TradingAgents-JP produced by Kurageさん</strong>
-    <span>日本株AI投資委員会 · powered by kcbrain</span>
-    <nav><a href="https://github.com/katsushi2441/TradingAgents-JP">GitHub</a><a href="https://kcbrain.exbridge.jp/">kcbrain</a><a href="https://kvtuber.exbridge.jp/">Kurage AI VTuber</a></nav>
+    <span>日本株AI投資委員会 · powered by Kurage Stock Brain</span>
+    <nav><a href="https://github.com/katsushi2441/TradingAgents-JP">GitHub</a><a href="/#architecture">ksbrain</a><a href="https://kvtuber.exbridge.jp/">Kurage AI VTuber</a></nav>
   </footer>
   <script src="/assets/app.js"></script>
 </body>

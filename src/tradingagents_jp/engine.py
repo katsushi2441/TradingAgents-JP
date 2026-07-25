@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from .config import Settings
 from .llm import OpenAICompatibleLLM
+from .ksbrain import KsbrainClient, KsbrainJudgment
 from .models import (
     AgentOpinion,
     AnalysisRequest,
@@ -241,6 +242,7 @@ class TradingAgentsEngine:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.llm = OpenAICompatibleLLM(settings)
+        self.ksbrain = KsbrainClient(settings)
 
     async def analyze(
         self,
@@ -252,6 +254,9 @@ class TradingAgentsEngine:
         if self.settings.llm_provider == "openai-compatible":
             analysts = await self._llm_analysts(request, market, analysts)
             engine_name = f"multi-agent LLM ({self.settings.llm_model})"
+        elif self.settings.llm_provider == "ksbrain":
+            analysts = await self._ksbrain_analysts(request, market, analysts)
+            engine_name = f"Kurage Stock Brain ({self.settings.llm_model})"
         debate = rule_debate(analysts)
         risks = rule_risks(request, market, debate)
         decision = rule_decision(request, market, analysts, debate, risks)
@@ -311,3 +316,50 @@ class TradingAgentsEngine:
                 )
             )
         return results
+
+    async def _ksbrain_analysts(
+        self,
+        request: AnalysisRequest,
+        market: MarketSnapshot,
+        baselines: list[AgentOpinion],
+    ) -> list[AgentOpinion]:
+        judgments = await self.ksbrain.analyze_roles(request, market)
+        results = []
+        for baseline in baselines:
+            judgment, evidence = judgments[baseline.role]
+            cited = [
+                f"{evidence[evidence_id].title} ({evidence_id})"
+                for evidence_id in judgment.evidence_ids
+                if evidence_id in evidence
+            ]
+            results.append(
+                AgentOpinion(
+                    role=baseline.role,
+                    label=baseline.label,
+                    stance=self._ksbrain_stance(judgment),
+                    score=self._ksbrain_score(judgment),
+                    confidence=judgment.confidence,
+                    thesis=judgment.summary,
+                    evidence=cited,
+                    risks=judgment.risks,
+                    evidence_status=(
+                        "不足"
+                        if judgment.data_quality == "insufficient"
+                        else baseline.evidence_status
+                    ),
+                )
+            )
+        return results
+
+    @staticmethod
+    def _ksbrain_stance(judgment: KsbrainJudgment) -> Stance:
+        return {
+            "bullish": "強気",
+            "neutral": "中立",
+            "bearish": "弱気",
+        }[judgment.signal]
+
+    @staticmethod
+    def _ksbrain_score(judgment: KsbrainJudgment) -> float:
+        direction = {"bullish": 1, "neutral": 0, "bearish": -1}[judgment.signal]
+        return round(direction * judgment.confidence, 3)

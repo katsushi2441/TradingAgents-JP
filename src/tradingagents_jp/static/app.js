@@ -168,7 +168,9 @@ $("#analysisForm").addEventListener("submit", async (event) => {
 (async () => {
   try {
     const health = await api("/api/health");
-    $("#engineBadge").textContent = health.analysis_engine === "rules" ? "ルールMVP" : "AI接続";
+    $("#engineBadge").textContent = health.analysis_engine === "rules"
+      ? "ルールMVP"
+      : health.analysis_engine === "ksbrain" ? "ksbrain接続" : "AI接続";
   } catch {
     $("#engineBadge").textContent = "API停止";
   }

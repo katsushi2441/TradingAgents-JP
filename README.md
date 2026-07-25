@@ -4,7 +4,7 @@
 
 公開版: [https://tajp.exbridge.jp/](https://tajp.exbridge.jp/)
 
-TradingAgents-JP produced by Kurageさん。Kurage AI VTuberの正式キャラクターと、kcbrainの正式アイコンを使用しています。
+TradingAgents-JP produced by Kurageさん。Kurage AI VTuberの正式キャラクターと、Kurage Stock Brain（ksbrain）の正式アイコンを使用しています。
 
 ## 現在できること
 
@@ -15,7 +15,7 @@ TradingAgents-JP produced by Kurageさん。Kurage AI VTuberの正式キャラ�
 - 積極・中立・保守のリスク委員会
 - 買い検討、保有、売り検討の判断
 - 判断、根拠、不足資料、データ時点をSQLiteへ保存
-- kcbrainを含むOpenAI互換Chat Completions APIへの切り替え
+- Kurage Stock Brainへ証拠を登録し、根拠ID付きの4担当分析を取得
 
 注文執行、証券口座接続、自動売買は実装していません。判断結果は必ず人間が確認する設計です。
 
@@ -23,7 +23,7 @@ TradingAgents-JP produced by Kurageさん。Kurage AI VTuberの正式キャラ�
 
 TradingAgentsの「専門エージェント、強弱討論、リスク委員会」という公開された構成思想を参考にした、日本市場向けの独自実装です。TradingAgents-CNの`app/`や`frontend/`のコードは使用していません。
 
-このMVPの既定エンジンは、動作確認可能な`rules`です。画面にも「ルールMVP」と表示され、AIとは表示しません。`openai-compatible`へ変更すると、4担当がそれぞれ独立してLLMを呼び出します。討論、リスク配分、最終ゲートは決定的なコードで処理し、LLMに注文権限を渡しません。
+既定エンジンは`ksbrain`です。4担当がKurage Stock Brainの証拠優先APIを利用し、引用した証拠IDを結果へ残します。討論、リスク配分、最終ゲートはTradingAgents-JP側の決定的なコードで処理し、AIに注文権限を渡しません。検証用の`rules`と互換用途の`openai-compatible`も残しています。
 
 ## 起動
 
@@ -39,19 +39,19 @@ set -a; source .env; set +a
 
 ブラウザで `http://127.0.0.1:18337/` を開きます。
 
-## kcbrain連携
+## Kurage Stock Brain連携
 
-kcbrainの`POST /v1/chat/completions`を使用します。
+ksbrainの証拠登録APIと担当別分析APIを使用します。
 
 ```dotenv
-TRADINGAGENTS_JP_LLM_PROVIDER=openai-compatible
-TRADINGAGENTS_JP_LLM_BASE_URL=http://127.0.0.1:18328/v1
-TRADINGAGENTS_JP_LLM_MODEL=kcbrain-gemma4
-TRADINGAGENTS_JP_LLM_API_KEY=kcbrain側と同じトークン
+TRADINGAGENTS_JP_LLM_PROVIDER=ksbrain
+TRADINGAGENTS_JP_LLM_BASE_URL=http://127.0.0.1:18338/v1
+TRADINGAGENTS_JP_LLM_MODEL=ksbrain-gemma4
+TRADINGAGENTS_JP_LLM_API_KEY=ksbrain側のAPIキー
 TRADINGAGENTS_JP_LLM_TIMEOUT=600
 ```
 
-APIトークンはサーバー環境だけで保持し、ブラウザへ返しません。kcbrainのGemma 4に対する`think: false`はkcbrain側が担当します。LLM接続に失敗した場合はルールへ黙って切り替えず、分析全体を明示的なエラーにします。
+APIトークンはサーバー環境だけで保持し、ブラウザへ返しません。ksbrainはOllamaのGemma 4へ直接接続し、`think: false`を指定します。接続に失敗した場合はルールへ黙って切り替えず、分析全体を明示的なエラーにします。
 
 ## API
 
@@ -66,7 +66,7 @@ APIトークンはサーバー環境だけで保持し、ブラウザへ返し�
 
 ## 公開構成
 
-公開ブラウザは`tajp.exbridge.jp/api.php`を経由してFastAPIへ接続します。APIトークンとkcbrainトークンはブラウザへ渡しません。
+公開ブラウザは`tajp.exbridge.jp/api.php`を経由してFastAPIへ接続します。APIトークンとksbrainトークンはブラウザへ渡しません。
 
 - 公開分析は同一IPにつき2分に1回
 - 公開全体で1日30回

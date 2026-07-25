@@ -1,9 +1,11 @@
 import asyncio
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
 from tradingagents_jp.config import Settings
 from tradingagents_jp.engine import TradingAgentsEngine
+from tradingagents_jp.ksbrain import KsbrainEvidence, KsbrainJudgment
 from tradingagents_jp.models import AnalysisRequest, MarketSnapshot
 
 
@@ -66,3 +68,62 @@ def test_context_is_marked_as_user_input() -> None:
     assert fundamentals.evidence_status == "ユーザー入力"
     assert news.evidence_status == "ユーザー入力"
     assert fundamentals.score > 0
+
+
+def test_ksbrain_judgments_are_mapped_with_evidence_ids() -> None:
+    engine = TradingAgentsEngine(
+        replace(
+            settings(),
+            llm_provider="ksbrain",
+            llm_base_url="http://127.0.0.1:18338/v1",
+            llm_model="ksbrain-gemma4",
+        )
+    )
+    evidence = {
+        "ev_test": KsbrainEvidence(
+            id="ev_test", title="7203 市場スナップショット"
+        )
+    }
+
+    class FakeKsbrain:
+        async def analyze_roles(self, request, snapshot):
+            return {
+                role: (
+                    KsbrainJudgment(
+                        signal="bullish" if role == "technical" else "neutral",
+                        confidence=0.8 if role == "technical" else 0,
+                        summary=(
+                            "証拠に基づく上昇評価"
+                            if role == "technical"
+                            else "この分析に必要な根拠データがありません。"
+                        ),
+                        evidence_ids=["ev_test"] if role == "technical" else [],
+                        risks=["価格反転"],
+                        missing_data=[] if role == "technical" else ["evidence"],
+                        data_quality=(
+                            "medium" if role == "technical" else "insufficient"
+                        ),
+                        model=(
+                            "gemma4:12b-it-qat"
+                            if role == "technical"
+                            else "none"
+                        ),
+                    ),
+                    evidence,
+                )
+                for role in ("technical", "fundamentals", "news", "macro")
+            }
+
+    engine.ksbrain = FakeKsbrain()
+    result = asyncio.run(engine.analyze(AnalysisRequest(symbol="7203"), market()))
+
+    assert result.engine == "Kurage Stock Brain (ksbrain-gemma4)"
+    technical = next(item for item in result.analysts if item.role == "technical")
+    fundamentals = next(
+        item for item in result.analysts if item.role == "fundamentals"
+    )
+    assert technical.stance == "強気"
+    assert technical.evidence == [
+        "7203 市場スナップショット (ev_test)"
+    ]
+    assert fundamentals.evidence_status == "不足"
