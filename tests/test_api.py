@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from dataclasses import replace
 
 from fastapi.testclient import TestClient
 
@@ -61,3 +62,16 @@ def test_snapshot_symbol_must_match() -> None:
         )
     assert response.status_code == 422
 
+
+def test_analysis_requires_token_when_configured(monkeypatch) -> None:
+    monkeypatch.setattr(api, "settings", replace(api.settings, api_token="secret"))
+    with TestClient(api.app) as client:
+        response = client.post("/api/analyses", json={"symbol": "7203"})
+    assert response.status_code == 401
+
+
+def test_health_stays_public_when_token_is_configured(monkeypatch) -> None:
+    monkeypatch.setattr(api, "settings", replace(api.settings, api_token="secret"))
+    with TestClient(api.app) as client:
+        response = client.get("/api/health")
+    assert response.status_code == 200

@@ -12,6 +12,7 @@ def settings() -> Settings:
         host="127.0.0.1",
         port=18337,
         database_path=Path(":memory:"),
+        api_token="",
         llm_provider="rules",
         llm_base_url="http://127.0.0.1:18328/v1",
         llm_model="kcbrain-gemma4",

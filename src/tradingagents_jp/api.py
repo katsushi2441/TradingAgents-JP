@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import secrets
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -36,6 +37,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
+app.mount("/assets", StaticFiles(directory=static_dir), name="assets")
+
+
+def require_api_token(
+    request: Request,
+    x_tajp_token: str | None = Header(default=None),
+) -> None:
+    if request.client and request.client.host in {"127.0.0.1", "::1"}:
+        return
+    if settings.api_token and (
+        x_tajp_token is None
+        or not secrets.compare_digest(x_tajp_token, settings.api_token)
+    ):
+        raise HTTPException(401, "APIトークンが必要です")
 
 
 @app.get("/", include_in_schema=False)
@@ -55,7 +70,11 @@ async def health() -> dict:
     }
 
 
-@app.get("/api/market/{symbol}", response_model=MarketSnapshot)
+@app.get(
+    "/api/market/{symbol}",
+    response_model=MarketSnapshot,
+    dependencies=[Depends(require_api_token)],
+)
 async def get_market(symbol: str) -> MarketSnapshot:
     if not (len(symbol.removesuffix(".T")) == 4 and symbol.removesuffix(".T").isdigit()):
         raise HTTPException(422, "東証の4桁証券コードを入力してください")
@@ -65,7 +84,12 @@ async def get_market(symbol: str) -> MarketSnapshot:
         raise HTTPException(502, str(exc)) from exc
 
 
-@app.post("/api/analyses", response_model=AnalysisRun, status_code=201)
+@app.post(
+    "/api/analyses",
+    response_model=AnalysisRun,
+    status_code=201,
+    dependencies=[Depends(require_api_token)],
+)
 async def create_analysis(payload: AnalysisRequest) -> AnalysisRun:
     try:
         market = payload.snapshot or await market_data.fetch(payload.symbol)
@@ -80,15 +104,22 @@ async def create_analysis(payload: AnalysisRequest) -> AnalysisRun:
     return run
 
 
-@app.get("/api/analyses", response_model=list[AnalysisListItem])
+@app.get(
+    "/api/analyses",
+    response_model=list[AnalysisListItem],
+    dependencies=[Depends(require_api_token)],
+)
 async def list_analyses(limit: int = Query(30, ge=1, le=100)) -> list[AnalysisListItem]:
     return repository.list(limit)
 
 
-@app.get("/api/analyses/{run_id}", response_model=AnalysisRun)
+@app.get(
+    "/api/analyses/{run_id}",
+    response_model=AnalysisRun,
+    dependencies=[Depends(require_api_token)],
+)
 async def get_analysis(run_id: str) -> AnalysisRun:
     run = repository.get(run_id)
     if run is None:
         raise HTTPException(404, "分析結果が見つかりません")
     return run
-

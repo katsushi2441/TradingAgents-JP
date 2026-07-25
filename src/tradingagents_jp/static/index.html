@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TradingAgents-JP | 日本株AI投資委員会</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <meta name="description" content="Kurageさんとkcbrainが、日本株を4人の専門担当、強気・弱気討論、3つのリスク視点で検証します。">
+  <meta property="og:title" content="TradingAgents-JP produced by Kurageさん">
+  <meta property="og:description" content="結論だけでなく、根拠・反論・不足資料まで見える日本株AI投資委員会。">
+  <meta property="og:image" content="https://tajp.exbridge.jp/assets/kurage-avatar.webp">
+  <link rel="icon" href="/assets/kcbrain-icon.png">
+  <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
   <div class="ambient ambient-a"></div>
@@ -14,7 +19,10 @@
       <span class="brand-mark">TA</span>
       <span><strong>TradingAgents-JP</strong><small>日本株AI投資委員会</small></span>
     </a>
-    <div class="safety"><span></span> 分析専用・注文執行なし</div>
+    <div class="header-meta">
+      <span class="produced">produced by Kurageさん</span>
+      <div class="safety"><span></span> 分析専用・注文執行なし</div>
+    </div>
   </header>
 
   <main class="shell">
@@ -24,13 +32,27 @@
         <h1>ひとつの結論より、<br><em>検証できる議論</em>を。</h1>
         <p class="hero-copy">日本株を4人の分析担当、強気・弱気の討論、3つのリスク視点で評価します。足りない証拠も隠しません。</p>
       </div>
-      <div class="hero-flow" aria-label="分析フロー">
-        <div><b>01</b><span>市場データ</span></div><i>→</i>
-        <div><b>02</b><span>4担当分析</span></div><i>→</i>
-        <div><b>03</b><span>強弱討論</span></div><i>→</i>
-        <div><b>04</b><span>リスク審査</span></div>
+      <div class="hero-side">
+        <div class="kurage-stage">
+          <img src="/assets/kurage-avatar.webp" alt="Kurage AI VTuberのKurageさん">
+          <div class="kurage-message">
+            <span>PRODUCED BY</span>
+            <strong>Kurageさん</strong>
+            <p>材料の足りない判断には、ちゃんと「証拠不足」と表示します。</p>
+          </div>
+        </div>
+        <div class="brain-chip">
+          <img src="/assets/kcbrain-icon.png" alt="kcbrain">
+          <div><span>AI REASONING ENGINE</span><strong>kcbrain × Gemma 4</strong></div>
+        </div>
       </div>
     </section>
+    <div class="hero-flow" aria-label="分析フロー">
+      <div><b>01</b><span>市場データ</span></div><i>→</i>
+      <div><b>02</b><span>4担当分析</span></div><i>→</i>
+      <div><b>03</b><span>強弱討論</span></div><i>→</i>
+      <div><b>04</b><span>リスク審査</span></div>
+    </div>
 
     <section class="workspace">
       <aside class="control-card">
@@ -161,7 +183,11 @@
       <div id="history" class="history-list"><p class="muted">分析履歴はまだありません。</p></div>
     </section>
   </main>
-  <script src="/static/app.js"></script>
+  <footer class="site-footer">
+    <strong>TradingAgents-JP produced by Kurageさん</strong>
+    <span>日本株AI投資委員会 · powered by kcbrain</span>
+    <nav><a href="https://github.com/katsushi2441/TradingAgents-JP">GitHub</a><a href="https://kcbrain.exbridge.jp/">kcbrain</a><a href="https://kvtuber.exbridge.jp/">Kurage AI VTuber</a></nav>
+  </footer>
+  <script src="/assets/app.js"></script>
 </body>
 </html>
-

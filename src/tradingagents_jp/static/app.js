@@ -1,5 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const states = ["#emptyState", "#loadingState", "#errorState", "#results"];
+const PUBLIC_PROXY = location.hostname === "tajp.exbridge.jp";
+const PUBLIC_HISTORY_KEY = "tajp-analysis-history-v1";
 const fmt = (value, digits = 1) => Number(value).toLocaleString("ja-JP", {
   minimumFractionDigits: digits,
   maximumFractionDigits: digits,
@@ -19,7 +21,10 @@ function errorDetail(body, fallback) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, options);
+  const target = PUBLIC_PROXY
+    ? `/api.php?route=${encodeURIComponent(path)}`
+    : path;
+  const response = await fetch(target, options);
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(errorDetail(body, `HTTP ${response.status}`));
   return body;
@@ -80,8 +85,31 @@ function render(run) {
 
 async function loadHistory() {
   try {
-    const items = await api("/api/analyses");
-    if (!items.length) return;
+    if (PUBLIC_PROXY) {
+      const runs = JSON.parse(localStorage.getItem(PUBLIC_HISTORY_KEY) || "[]");
+      renderHistory(runs.map((run) => ({
+        id: run.id,
+        created_at: run.created_at,
+        symbol: run.request.symbol,
+        name: run.market.name,
+        action: run.decision.action,
+        confidence: run.decision.confidence,
+        reference_price: run.decision.reference_price,
+        run,
+      })));
+      return;
+    }
+    renderHistory(await api("/api/analyses"));
+  } catch (error) {
+    $("#history").innerHTML = `<p class="negative">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+function renderHistory(items) {
+    if (!items.length) {
+      $("#history").innerHTML = '<p class="muted">このブラウザの分析履歴はまだありません。</p>';
+      return;
+    }
     $("#history").innerHTML = items.map((item) => `
       <article class="history-item" data-id="${escapeHtml(item.id)}">
         <header><span>${escapeHtml(item.symbol)}.T</span><span>${new Date(item.created_at).toLocaleDateString("ja-JP")}</span></header>
@@ -90,16 +118,16 @@ async function loadHistory() {
       </article>`).join("");
     document.querySelectorAll(".history-item").forEach((node) => {
       node.addEventListener("click", async () => {
-        try { render(await api(`/api/analyses/${node.dataset.id}`)); }
+        try {
+          const selected = items.find((item) => item.id === node.dataset.id);
+          render(selected?.run || await api(`/api/analyses/${node.dataset.id}`));
+        }
         catch (error) {
           $("#errorMessage").textContent = error.message;
           showState("#errorState");
         }
       });
     });
-  } catch (error) {
-    $("#history").innerHTML = `<p class="negative">${escapeHtml(error.message)}</p>`;
-  }
 }
 
 $("#analysisForm").addEventListener("submit", async (event) => {
@@ -122,6 +150,12 @@ $("#analysisForm").addEventListener("submit", async (event) => {
       body: JSON.stringify(payload),
     });
     render(run);
+    if (PUBLIC_PROXY) {
+      const stored = JSON.parse(localStorage.getItem(PUBLIC_HISTORY_KEY) || "[]");
+      localStorage.setItem(PUBLIC_HISTORY_KEY, JSON.stringify(
+        [run, ...stored.filter((item) => item.id !== run.id)].slice(0, 10)
+      ));
+    }
     await loadHistory();
   } catch (error) {
     $("#errorMessage").textContent = error.message;
@@ -140,4 +174,3 @@ $("#analysisForm").addEventListener("submit", async (event) => {
   }
   await loadHistory();
 })();
-

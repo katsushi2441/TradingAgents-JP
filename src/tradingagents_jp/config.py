@@ -10,6 +10,7 @@ class Settings:
     host: str
     port: int
     database_path: Path
+    api_token: str
     llm_provider: str
     llm_base_url: str
     llm_model: str
@@ -32,6 +33,7 @@ def load_settings() -> Settings:
                 "data/tradingagents_jp.sqlite3",
             )
         ),
+        api_token=os.getenv("TRADINGAGENTS_JP_API_TOKEN", ""),
         llm_provider=provider,
         llm_base_url=os.getenv(
             "TRADINGAGENTS_JP_LLM_BASE_URL",
@@ -44,4 +46,3 @@ def load_settings() -> Settings:
         llm_api_key=os.getenv("TRADINGAGENTS_JP_LLM_API_KEY", ""),
         llm_timeout=float(os.getenv("TRADINGAGENTS_JP_LLM_TIMEOUT", "600")),
     )
-

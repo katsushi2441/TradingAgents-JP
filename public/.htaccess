@@ -1,0 +1,6 @@
+<FilesMatch "^(api_config\.php|\.htaccess)$">
+  Require all denied
+</FilesMatch>
+
+Options -Indexes
+

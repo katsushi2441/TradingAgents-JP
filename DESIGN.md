@@ -31,3 +31,8 @@
 - 注文を送信しないこと、人間の承認が必要なことを明示する。
 - 参考価格とデータ時点、データ提供元を表示する。
 
+## Brand Assets
+
+- Kurage AI VTuber: `src/tradingagents_jp/static/kurage-avatar.webp`
+- kcbrain: `src/tradingagents_jp/static/kcbrain-icon.png`
+- 公開画面には`TradingAgents-JP produced by Kurageさん`を表示する。

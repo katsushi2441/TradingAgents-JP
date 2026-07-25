@@ -1,0 +1,4 @@
+<?php
+define('TAJP_API_BASE', getenv('TAJP_API_BASE') ?: 'http://exbridge.ddns.net:18337');
+define('TAJP_API_TOKEN', getenv('TAJP_API_TOKEN') ?: '');
+
