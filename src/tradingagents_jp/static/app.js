@@ -39,7 +39,42 @@ function listHtml(items, emptyText) {
   return items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
 }
 
+let currentRun = null;
+
+function shareUrl(run) {
+  return `${location.origin}${location.pathname}?r=${encodeURIComponent(run.id)}`;
+}
+
+function shareText(run) {
+  const conf = Math.round(run.decision.confidence * 100);
+  return `【AI投資委員会】${run.market.name}（${run.market.symbol}.T）の結論：${run.decision.action}（確信度${conf}%） #TradingAgentsJP #AI投資委員会`;
+}
+
+function wireShare() {
+  const note = $("#shareNote");
+  $("#shareX").addEventListener("click", () => {
+    if (!currentRun) return;
+    const u = new URL("https://twitter.com/intent/tweet");
+    u.searchParams.set("text", shareText(currentRun));
+    u.searchParams.set("url", shareUrl(currentRun));
+    window.open(u.toString(), "_blank", "noopener");
+  });
+  $("#shareCopy").addEventListener("click", async () => {
+    if (!currentRun) return;
+    try {
+      await navigator.clipboard.writeText(`${shareText(currentRun)}\n${shareUrl(currentRun)}`);
+      note.textContent = "コピーしました";
+    } catch {
+      note.textContent = "コピーできませんでした";
+    }
+    setTimeout(() => { note.textContent = ""; }, 2500);
+  });
+}
+wireShare();
+
 function render(run) {
+  currentRun = run;
+  if (run.id) history.replaceState(null, "", `?r=${encodeURIComponent(run.id)}`);
   const { market, decision, debate } = run;
   $("#companyCode").textContent = `${market.symbol}.T · ${run.engine}`;
   $("#companyName").textContent = market.name;
@@ -166,6 +201,18 @@ $("#analysisForm").addEventListener("submit", async (event) => {
 });
 
 (async () => {
+  // 共有URL(?r=結果ID)で開かれたら、その分析結果を読み込んで表示する
+  const sharedId = new URLSearchParams(location.search).get("r");
+  if (sharedId && /^[A-Za-z0-9\-]{6,64}$/.test(sharedId)) {
+    showState("#loadingState");
+    $("#loadingText").textContent = "共有された分析結果を読み込んでいます…";
+    try {
+      render(await api(`/api/analyses/${sharedId}`));
+    } catch (error) {
+      $("#errorMessage").textContent = `共有された結果を読み込めませんでした（${error.message}）`;
+      showState("#errorState");
+    }
+  }
   try {
     const health = await api("/api/health");
     $("#engineBadge").textContent = health.analysis_engine === "rules"

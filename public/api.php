@@ -77,6 +77,15 @@ if ($method === 'GET' && $route === '/api/health') {
     tajp_proxy('GET', '/api/health', null, 15);
 }
 
+// 共有URL用: 単一の分析結果は誰でも読める(結果IDを知っている人だけ)。
+if ($method === 'GET' && preg_match('#^/api/analyses/([A-Za-z0-9\-]{6,64})$#', $route, $m)) {
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
+    if (!tajp_rate_limit('get:' . $ip, 60, 20)) {
+        tajp_reply(429, array('detail' => '読み込みが多すぎます。1分後に再試行してください'));
+    }
+    tajp_proxy('GET', '/api/analyses/' . $m[1], null, 30);
+}
+
 if ($method !== 'POST' || $route !== '/api/analyses') {
     tajp_reply(404, array('detail' => 'この公開APIでは利用できない操作です'));
 }
