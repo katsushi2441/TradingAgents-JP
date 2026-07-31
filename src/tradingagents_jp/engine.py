@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from datetime import datetime, timezone
@@ -278,8 +279,10 @@ class TradingAgentsEngine:
         market: MarketSnapshot,
         baselines: list[AgentOpinion],
     ) -> list[AgentOpinion]:
-        results = []
-        for baseline in baselines:
+        """担当ごとの評価は互いに独立なので並列に投げる。
+        直列だと担当数×LLM往復で1分を超え、ゲートウェイのタイムアウトに当たる。"""
+
+        async def evaluate(baseline: AgentOpinion) -> AgentOpinion:
             evidence_packet = {
                 "market": market.model_dump(mode="json"),
                 "fundamentals_context": request.fundamentals_context,
@@ -302,20 +305,19 @@ class TradingAgentsEngine:
                 ),
                 response_model=LLMOpinionPayload,
             )
-            results.append(
-                AgentOpinion(
-                    role=baseline.role,
-                    label=baseline.label,
-                    stance=payload.stance,
-                    score=payload.score,
-                    confidence=payload.confidence,
-                    thesis=payload.thesis,
-                    evidence=payload.evidence,
-                    risks=payload.risks,
-                    evidence_status=baseline.evidence_status,
-                )
+            return AgentOpinion(
+                role=baseline.role,
+                label=baseline.label,
+                stance=payload.stance,
+                score=payload.score,
+                confidence=payload.confidence,
+                thesis=payload.thesis,
+                evidence=payload.evidence,
+                risks=payload.risks,
+                evidence_status=baseline.evidence_status,
             )
-        return results
+
+        return list(await asyncio.gather(*(evaluate(b) for b in baselines)))
 
     async def _ksbrain_analysts(
         self,
