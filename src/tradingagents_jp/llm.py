@@ -31,6 +31,8 @@ def extract_json_object(content: str) -> dict:
 
 
 class OpenAICompatibleLLM:
+    MAX_ATTEMPTS = 3
+
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
@@ -54,20 +56,31 @@ class OpenAICompatibleLLM:
             "max_tokens": 1800,
             "stream": False,
         }
-        try:
-            async with httpx.AsyncClient(timeout=self.settings.llm_timeout) as client:
-                response = await client.post(
-                    f"{self.settings.llm_base_url}/chat/completions",
-                    headers=headers,
-                    json=payload,
-                )
-                response.raise_for_status()
-                body = response.json()
-                content = body["choices"][0]["message"]["content"]
-        except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
-            raise LLMError(f"LLM API呼び出しに失敗しました: {exc}") from exc
-        try:
-            return response_model.model_validate(extract_json_object(content))
-        except ValidationError as exc:
-            raise LLMError(f"LLM応答が出力契約に違反しています: {exc}") from exc
+        # 推論型モデル(deepseek-v4-flash等)は間欠的に content が空で
+        # reasoning_content だけ返す。空やJSON無しは即失敗にせず数回やり直す。
+        last_error: Exception | None = None
+        for attempt in range(1, self.MAX_ATTEMPTS + 1):
+            try:
+                async with httpx.AsyncClient(timeout=self.settings.llm_timeout) as client:
+                    response = await client.post(
+                        f"{self.settings.llm_base_url}/chat/completions",
+                        headers=headers,
+                        json=payload,
+                    )
+                    response.raise_for_status()
+                    body = response.json()
+                    content = body["choices"][0]["message"].get("content") or ""
+            except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                last_error = LLMError(f"LLM API呼び出しに失敗しました: {exc}")
+                if attempt < self.MAX_ATTEMPTS:
+                    continue
+                raise last_error from exc
+            try:
+                return response_model.model_validate(extract_json_object(content))
+            except (ValidationError, ValueError) as exc:
+                last_error = LLMError(f"LLM応答が出力契約に違反しています: {exc}")
+                if attempt < self.MAX_ATTEMPTS:
+                    continue
+                raise last_error from exc
+        raise last_error if last_error else LLMError("LLM応答を取得できませんでした")
 
