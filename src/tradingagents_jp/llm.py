@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import TypeVar
 
 import httpx
@@ -53,7 +54,9 @@ class OpenAICompatibleLLM:
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.2,
-            "max_tokens": 1800,
+            # 推論型モデル(deepseek-v4-flash等)は推論トークンもこの枠を消費するため、
+            # 1800では推論だけで枠を使い切りcontentが空になる(=JSONなしエラー)。
+            "max_tokens": int(os.environ.get("TRADINGAGENTS_JP_LLM_MAX_TOKENS", "8192")),
             "stream": False,
         }
         # 推論型モデル(deepseek-v4-flash等)は間欠的に content が空で
