@@ -77,7 +77,7 @@ class OpenAICompatibleLLM:
                 raise last_error from exc
             try:
                 return response_model.model_validate(extract_json_object(content))
-            except (ValidationError, ValueError) as exc:
+            except (LLMError, ValidationError, ValueError) as exc:
                 last_error = LLMError(f"LLM応答が出力契約に違反しています: {exc}")
                 if attempt < self.MAX_ATTEMPTS:
                     continue
